@@ -15,104 +15,186 @@
   *
   ******************************************************************************
   */
-/* USER CODE END Header */
-/* Includes ------------------------------------------------------------------*/
 #include "main.h"
-
-/* Private includes ----------------------------------------------------------*/
-/* USER CODE BEGIN Includes */
 #include "ssd1306.h"
 #include "ssd1306_fonts.h"
-/* USER CODE END Includes */
-
-/* Private typedef -----------------------------------------------------------*/
-/* USER CODE BEGIN PTD */
-
-/* USER CODE END PTD */
-
-/* Private define ------------------------------------------------------------*/
-/* USER CODE BEGIN PD */
-
-/* USER CODE END PD */
-
-/* Private macro -------------------------------------------------------------*/
-/* USER CODE BEGIN PM */
-
-/* USER CODE END PM */
-
-/* Private variables ---------------------------------------------------------*/
+#include <stdlib.h>
+#include <math.h>
 I2C_HandleTypeDef hi2c1;
 
-/* USER CODE BEGIN PV */
-
-/* USER CODE END PV */
-
-/* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_I2C1_Init(void);
-/* USER CODE BEGIN PFP */
 
-/* USER CODE END PFP */
+  volatile int paddle1y=0;
+  int paddleHeight=11;
+  int paddleErrorRate=15,error;
+int main(void){
+  int paddle2y=SSD1306_HEIGHT-1-paddleHeight;
+  int score1=0,score2=0;
+  static int lastFrame=0;
+  int gameStarted=0;
+  char s1[5],s2[5];
 
-/* Private user code ---------------------------------------------------------*/
-/* USER CODE BEGIN 0 */
-
-/* USER CODE END 0 */
-
-/**
-  * @brief  The application entry point.
-  * @retval int
-  */
-int main(void)
-{
-
-  /* USER CODE BEGIN 1 */
-
-  /* USER CODE END 1 */
-
-  /* MCU Configuration--------------------------------------------------------*/
-
-  /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
   HAL_Init();
-
-  /* USER CODE BEGIN Init */
-
-  /* USER CODE END Init */
-
-  /* Configure the system clock */
   SystemClock_Config();
-
-  /* USER CODE BEGIN SysInit */
-
-  /* USER CODE END SysInit */
-
-  /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_I2C1_Init();
-  /* USER CODE BEGIN 2 */
+  MX_I2C1_Init(); 
+  
+   srand(HAL_GetTick());
+  float VEL=4;
+  float velX,velY;
+  float ballX=64,ballY=32;
+
     ssd1306_Init();
     ssd1306_Fill(Black);
     ssd1306_UpdateScreen();
-  /* USER CODE END 2 */
-
-  /* Infinite loop */
-  /* USER CODE BEGIN WHILE */
+    ssd1306_FillRectangle(0,paddle1y,1,paddle1y+paddleHeight, White);
+    ssd1306_FillRectangle(SSD1306_WIDTH-2,paddle2y,SSD1306_WIDTH-1,paddle2y+paddleHeight,White);
+    ssd1306_DrawCircle((int)ballX,(int)ballY,1,White);
+    itoa(score1,s1,10);
+    itoa(score2,s2,10);
+    ssd1306_SetCursor(52,16);
+     ssd1306_WriteString(s1, Font_6x8, White);
+     ssd1306_SetCursor(76,16);
+     ssd1306_WriteString(s2, Font_6x8, White);
+     ssd1306_SetCursor(24,16);
+     ssd1306_WriteString("Press to Start", Font_6x8, White);
+    ssd1306_UpdateScreen();
+    
   while (1)
   {
     /* USER CODE END WHILE */
-    HAL_GPIO_WritePin(GPIOC,GPIO_PIN_13,GPIO_PIN_SET);
-    HAL_Delay(100);
+     // HAL_GPIO_WritePin(GPIOC,GPIO_PIN_13,GPIO_PIN_SET);
+    // HAL_Delay(100);
     HAL_GPIO_WritePin(GPIOC,GPIO_PIN_13,GPIO_PIN_RESET);
     HAL_Delay(100);
+    if(gameStarted==0){
+      if(HAL_GPIO_ReadPin(GPIOA,GPIO_PIN_8)==GPIO_PIN_SET||HAL_GPIO_ReadPin(GPIOA,GPIO_PIN_9)==GPIO_PIN_SET){
+         srand(HAL_GetTick());
+        velX=-VEL*((float)(rand()%(100-50+1)+50)/100.0f);
+        velY=sqrt(VEL*VEL-velX*velX); 
+        if(rand()% 2==0) 
+          velY=-velY; 
+        ssd1306_Fill(Black);
+        ssd1306_UpdateScreen();
+        gameStarted=1;
+      }
+    }
+    else{
+    ssd1306_Fill(Black);
+    if(HAL_GetTick()-lastFrame>=33){
+        lastFrame=HAL_GetTick();
+        ballX+=velX;//time is constant
+        ballY+=velY;//time is constant
+        error=((rand()%101)>=paddleErrorRate)?1:0;
+        if(velX>0&&ballX>48){
+        if(ballY<paddle2y&&error){
+            if(paddle2y>4){
+              paddle2y-=3;
+            }
+            else if(paddle2y>0){
+              paddle2y=0;
+             }
+        }
+        if(ballY>paddle2y+paddleHeight&&error){
+            if(paddle2y<SSD1306_HEIGHT-1-paddleHeight-3){
+              paddle2y+=3;
+             }
+             else if(paddle2y<SSD1306_HEIGHT-1-paddleHeight){
+              paddle2y=SSD1306_HEIGHT-paddleHeight-1;
+            }
+        }
+      }
+        
 
-    ssd1306_FillRectangle(0, 0, 1, 11, White);
-    ssd1306_FillRectangle(SSD1306_WIDTH-2, SSD1306_HEIGHT-12,SSD1306_WIDTH, SSD1306_HEIGHT,White);
+        if(ballY<2){
+            ballY=3;
+            velY=-velY;
+        }
+        if(ballY>62){
+            ballY=61;
+            velY=-velY;
+        }
+
+          if (ballX<=4){
+            if(ballY>=paddle1y-2&&ballY<=paddle1y+paddleHeight+2){
+              ballX=5;
+              velX=-velX;
+            }
+          else{
+           score2++;
+            ballX=64;
+            ballY=32;
+            HAL_GPIO_WritePin(GPIOC,GPIO_PIN_13,GPIO_PIN_SET);
+            velX=VEL*((float)(rand()%(100-50+1)+50)/100.0f);
+            velY=sqrt(VEL*VEL-velX*velX);
+            if(rand()%2==0) 
+                velY=-velY;
+          }
+        }
+        if(ballX>=124){
+          if(ballY>=paddle2y-2&&ballY<=paddle2y+paddleHeight+2){
+            ballX=123;  
+            velX=-velX;
+          }
+          else{
+          HAL_GPIO_WritePin(GPIOC,GPIO_PIN_13,GPIO_PIN_SET);
+            score1++;
+            ballX=64;
+            ballY=32;
+            velX=-VEL*((float)(rand()%(100-50+1)+50)/100.0f);
+            velY=sqrt(VEL*VEL-velX*velX);
+            if(rand()%2==0) 
+              velY=-velY;
+          }
+        }
+   }
+    ssd1306_FillRectangle(0,paddle1y,1,paddle1y+paddleHeight, White);
+    ssd1306_FillRectangle(SSD1306_WIDTH-2,paddle2y,SSD1306_WIDTH-1,paddle2y+paddleHeight,White);
+    ssd1306_DrawCircle((int)ballX,(int)ballY,1,White);
+    itoa(score1,s1,10);
+    itoa(score2,s2,10);
+    ssd1306_SetCursor(52,16);
+     ssd1306_WriteString(s1, Font_6x8, White);
+     ssd1306_SetCursor(76,16);
+     ssd1306_WriteString(s2, Font_6x8, White);
     ssd1306_UpdateScreen();
-    /* USER CODE BEGIN 3 */
   }
+    /* USER CODE BEGIN 3 */
+}
   /* USER CODE END 3 */
 }
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin){
+    uint32_t currentTime = HAL_GetTick();
+    if (GPIO_Pin==GPIO_PIN_8){
+        static uint32_t last8 = 0;
+        if (currentTime-last8>100) {
+            HAL_GPIO_WritePin(GPIOC,GPIO_PIN_13,GPIO_PIN_SET);
+             if(paddle1y>5){
+              paddle1y-=6;
+            }
+              else if(paddle1y>0){
+              paddle1y=0;
+             }
+            last8=currentTime;
+        }
+    }
+
+    if (GPIO_Pin==GPIO_PIN_9){        
+        static uint32_t last9=0;
+        if (currentTime-last9>100) {
+          HAL_GPIO_WritePin(GPIOC,GPIO_PIN_13,GPIO_PIN_SET);
+            if(paddle1y<SSD1306_HEIGHT-1-paddleHeight-6){
+              paddle1y+=6;
+             }
+             else if(paddle1y<SSD1306_HEIGHT-paddleHeight-1){
+              paddle1y=SSD1306_HEIGHT-paddleHeight-1;
+            }
+            last9=currentTime;
+        }
+    }
+  }
 
 /**
   * @brief System Clock Configuration
@@ -152,7 +234,6 @@ void SystemClock_Config(void)
     Error_Handler();
   }
 }
-
 /**
   * @brief I2C1 Initialization Function
   * @param None
@@ -160,13 +241,10 @@ void SystemClock_Config(void)
   */
 static void MX_I2C1_Init(void)
 {
-
   /* USER CODE BEGIN I2C1_Init 0 */
-
   /* USER CODE END I2C1_Init 0 */
 
   /* USER CODE BEGIN I2C1_Init 1 */
-
   /* USER CODE END I2C1_Init 1 */
   hi2c1.Instance = I2C1;
   hi2c1.Init.ClockSpeed = 100000;
@@ -182,11 +260,9 @@ static void MX_I2C1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN I2C1_Init 2 */
-
   /* USER CODE END I2C1_Init 2 */
 
 }
-
 /**
   * @brief GPIO Initialization Function
   * @param None
@@ -196,7 +272,6 @@ static void MX_GPIO_Init(void)
 {
   GPIO_InitTypeDef GPIO_InitStruct = {0};
   /* USER CODE BEGIN MX_GPIO_Init_1 */
-
   /* USER CODE END MX_GPIO_Init_1 */
 
   /* GPIO Ports Clock Enable */
@@ -217,17 +292,19 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pins : PA8 PA9 */
   GPIO_InitStruct.Pin = GPIO_PIN_8|GPIO_PIN_9;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-  /* USER CODE BEGIN MX_GPIO_Init_2 */
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(EXTI9_5_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
 
+  /* USER CODE BEGIN MX_GPIO_Init_2 */
   /* USER CODE END MX_GPIO_Init_2 */
 }
 
 /* USER CODE BEGIN 4 */
-
 /* USER CODE END 4 */
 
 /**
