@@ -1,4 +1,4 @@
-#Pong for STM32 Blue Pill 
+# Pong for STM32 Blue Pill 
 
 A classic, Pong game built for the **STM32F103C8T6 (Blue Pill)** microcontroller. This project utilizes hardware peripherals, direct GPIO manipulation, and precise timing loops, inturrupts to implement retro arcade physics, paddle controls, and collision detection on embedded hardware.
 
