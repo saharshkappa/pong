@@ -62,6 +62,7 @@ Ensure you have the following toolchains, drivers, and configuration utilities i
 * **Flashing & Binary Utility:**
     * [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) – All-in-one multi-OS software used to read, write, flash, and verify the compiled `.bin`/`.elf` binaries to the Blue Pill internal flash via SWD.
 ###Circuit Diagram
+```
              +---------------------+
              |  STM32 BLUE PILL    |
              |                     |
@@ -74,6 +75,7 @@ Ensure you have the following toolchains, drivers, and configuration utilities i
              |   [EXTI]        PA8 |<--- [Push-Button 1 (Up)]
              |                 PA9 |<--- [Push-Button 2 (Down)]
              +---------------------+
+```
 ### Compilation Steps
 
 1. Clone the repository:
